@@ -21,15 +21,15 @@ class Logger:
     def log_values(self, values_list):
 
         with open(self.filename, 'a') as file:
-            vals_str=""
+            vals_str = ""
 
-            # TODO Part 5: Write the values from the list to the file
-            ...
-            
-            vals_str+="\n"
-            
+            for value in values_list:
+                vals_str += str(value)
+                vals_str += ", "
+
+            vals_str += "\n"
+
             file.write(vals_str)
-            
 
     def save_log(self):
         pass
@@ -81,7 +81,14 @@ class FileReader:
 
 # TODO Part 5: Implement the conversion from Quaternion to Euler Angles
 def euler_from_quaternion(quat):
-    yaw = 0
+    """
+    Convert quaternion (w in last place) to euler roll, pitch, yaw.
+    quat = [x, y, z, w]
+    """
+    # calculate yaw from x, y, z and w values 
+    siny_cosp = 2.0 * (quat.w * quat.z + quat.x * quat.y)
+    cosy_cosp = 1.0 - 2.0 * (quat.y * quat.y + quat.z * quat.z)
+
+    yaw = atan2(siny_cosp, cosy_cosp)
+
     return yaw
-
-

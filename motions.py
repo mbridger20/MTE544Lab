@@ -35,6 +35,8 @@ class motion_executioner(Node):
         self.type=motion_type
         
         self.radius_=0.0
+        
+        # maintaining global value for linear acceleration
         self.lin_vel = 0.0
         
         self.successful_init=False
@@ -51,6 +53,7 @@ class motion_executioner(Node):
         self.laser_logger=Logger('laser_content_'+str(motion_types[motion_type])+'.csv', headers=["ranges", "angle_increment", "stamp"])
         
         # TODO Part 3: Create the QoS profile by setting the proper parameters in (...)
+        # parameters found using ros2 commands
         qos=QoSProfile(
         	reliability = ReliabilityPolicy.RELIABLE,
         	durability = DurabilityPolicy.VOLATILE,
@@ -100,14 +103,18 @@ class motion_executioner(Node):
         	imu_msg.angular_velocity.z,
         	Time.from_msg(imu_msg.header.stamp).nanoseconds
         ]
+        # log
         self.imu_logger.log_values(values)
         
+        # set it to true so program can start
         self.imu_initialized = True
-            # log imu msgs
+           
         
     def odom_callback(self, odom_msg: Odometry):
         
         orientation = odom_msg.pose.pose.orientation
+        
+        # yaw calculated on TODO part 5 in utilities.py
         yaw = euler_from_quaternion(orientation)
         values = [
         	odom_msg.pose.pose.position.x,
@@ -115,10 +122,10 @@ class motion_executioner(Node):
         	yaw,
         	Time.from_msg(odom_msg.header.stamp).nanoseconds
         ]
+        # log
         self.odom_logger.log_values(values)
-        
+        # set it to true so program can start
         self.odom_initialized = True
-         # log odom msgs
                 
     def laser_callback(self, laser_msg: LaserScan):
         values = [
@@ -126,10 +133,10 @@ class motion_executioner(Node):
         	laser_msg.angle_increment,
         	Time.from_msg(laser_msg.header.stamp).nanoseconds
         ]
+        # log 
         self.laser_logger.log_values(values)
-        
+        # set it to true so program can start
         self.laser_initialized = True
-         # log laser msgs with position msg at that time
                 
     def timer_callback(self):
         
@@ -162,25 +169,28 @@ class motion_executioner(Node):
     def make_circular_twist(self):
         
         msg=Twist()
+        # set a constant speed and radius
         speed = 0.5
         radius = 0.5
         msg.linear.x = speed
-        msg.angular.z = - speed / radius
-        # v = wr------> w = v/r
-         	# fill up the twist msg for circular motion
+        msg.angular.z = - speed / radius # v = wr------> w = v/r
         return msg
 
     def make_spiral_twist(self):
         msg=Twist()
+        # similar to circle, but radius increases progressively
         self.radius_ += 0.005
         angular_velocity = 0.5
         
         msg.angular.z = angular_velocity
+        
+        # gets faster to maintain the angular velocity
         msg.linear.x = self.radius_ * angular_velocity
         return msg
     
     def make_acc_line_twist(self):
         msg=Twist()
+        # same structure as the spiral twist, slowly increase linear velocity
         self.lin_vel+=0.01
         msg.linear.x = self.lin_vel
         msg.angular.z = 0.0
