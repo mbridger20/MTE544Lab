@@ -54,8 +54,16 @@ class motion_executioner(Node):
         
         # TODO Part 3: Create the QoS profile by setting the proper parameters in (...)
         # parameters found using ros2 commands
+        # qos=QoSProfile(
+        # 	reliability = ReliabilityPolicy.RELIABLE,
+        # 	durability = DurabilityPolicy.VOLATILE,
+        # 	history = HistoryPolicy.KEEP_LAST,
+        #  	depth = 10
+        # )
+        
+        # for actual robot
         qos=QoSProfile(
-        	reliability = ReliabilityPolicy.RELIABLE,
+        	reliability = ReliabilityPolicy.BEST_EFFORT,
         	durability = DurabilityPolicy.VOLATILE,
         	history = HistoryPolicy.KEEP_LAST,
         	depth = 10
