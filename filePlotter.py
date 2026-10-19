@@ -23,16 +23,15 @@ def plot_errors(filename):
         plt.plot(time_list, [lin[i] for lin in values], label= headers[i])
     
     #plt.plot([lin[0] for lin in values], [lin[1] for lin in values])
-    plt.xlabel("Time (seconds)")
-    plt.ylabel("Sensor Values")
-    plt.title(plot_title(filename, "Odometry" if "odom" in filename else "IMU Readings"))
+    plt.xlabel("Time (seconds)") # labels
+    plt.ylabel("Sensor Values") # labels 
+    plt.title(plot_title(filename, "Odometry" if "odom" in filename else "IMU Readings")) # title for the plots
     plt.legend()
     plt.grid()
     plt.show()
 
 def plot_laser(filename):
 
-    # FileReader can't parse the bracketed ranges list, so read the first scan directly
     with open(filename, 'r') as file:
         next(file)
         ranges_str, rest = file.readline().split(']')
@@ -43,7 +42,7 @@ def plot_laser(filename):
     x_list=[]
     y_list=[]
     for i, r in enumerate(ranges):
-        if not math.isfinite(r):
+        if not math.isfinite(r): # check infinite dist
             continue
         x_list.append(r*math.cos(i*angle_increment))
         y_list.append(r*math.sin(i*angle_increment))
