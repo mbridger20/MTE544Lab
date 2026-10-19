@@ -6,6 +6,10 @@ import matplotlib.pyplot as plt
 import math
 from utilities import FileReader
 
+def plot_title(filename, kind):
+    motion=filename.replace('.csv', '').split('_')[-1].capitalize()
+    return kind+" ("+motion+" Motion)"
+
 def plot_errors(filename):
     
     headers, values=FileReader(filename).read_file() 
@@ -21,7 +25,7 @@ def plot_errors(filename):
     #plt.plot([lin[0] for lin in values], [lin[1] for lin in values])
     plt.xlabel("Time (seconds)")
     plt.ylabel("Sensor Values")
-    plt.title(filename)
+    plt.title(plot_title(filename, "Odometry" if "odom" in filename else "IMU Readings"))
     plt.legend()
     plt.grid()
     plt.show()
@@ -48,7 +52,7 @@ def plot_laser(filename):
     plt.scatter(0, 0, color="red", label="Robot")
     plt.xlabel("X (m)")
     plt.ylabel("Y (m)")
-    plt.title("LiDAR Scan (Cartesian Coordinates)")
+    plt.title(plot_title(filename, "LiDAR Scan"))
     plt.legend()
     plt.axis("equal")
     plt.grid()
