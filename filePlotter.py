@@ -1,77 +1,24 @@
-
-# Plot logged sensor data
+# You can use this file to plot the loged sensor data
+# Note that you need to modify/adapt it to your own files
+# Feel free to make any modifications/additions here
 
 import matplotlib.pyplot as plt
 import math
-import argparse
-
-
-def read_sensor_file(filename):
-    """
-    Read existing CSV files, including laser ranges
-    containing square brackets.
-    """
-
-    headers = []
-    values = []
-
-    with open(filename, 'r') as file:
-
-        # Read headers
-        headers = [
-            h.strip()
-            for h in file.readline().split(',')
-            if h.strip()
-        ]
-
-        # Read sensor data
-        for line in file:
-
-            row = []
-
-            for val in line.strip().split(','):
-
-                # Remove spaces, quotes and list brackets
-                val = val.strip().strip('"').strip("'")
-                val = val.replace('[', '').replace(']', '')
-                val = val.strip()
-
-                if val == '':
-                    continue
-
-                row.append(float(val))
-
-            if row:
-                values.append(row)
-
-    return headers, values
-
+from utilities import FileReader
 
 def plot_errors(filename):
-
-    headers, values = read_sensor_file(filename)
-
-    if not values:
-        print("No data found in", filename)
-        return
-
-    first_stamp = values[0][-1]
-
-    time_list = []
-
+    
+    headers, values=FileReader(filename).read_file() 
+    time_list=[]
+    first_stamp=values[0][-1]
+    
     for val in values:
-        time_list.append((val[-1] - first_stamp) / 1e9)
+        time_list.append((val[-1] - first_stamp)/1e9)
 
-    plt.figure()
-
-    for i in range(len(headers) - 1):
-
-        plt.plot(
-            time_list,
-            [row[i] for row in values],
-            label=headers[i]
-        )
-
+    for i in range(0, len(headers) - 1):
+        plt.plot(time_list, [lin[i] for lin in values], label= headers[i])
+    
+    #plt.plot([lin[0] for lin in values], [lin[1] for lin in values])
     plt.xlabel("Time (seconds)")
     plt.ylabel("Sensor Values")
     plt.title(filename)
@@ -79,92 +26,48 @@ def plot_errors(filename):
     plt.grid()
     plt.show()
 
-
 def plot_laser(filename):
 
-    headers, values = read_sensor_file(filename)
+    # FileReader can't parse the bracketed ranges list, so read the first scan directly
+    with open(filename, 'r') as file:
+        next(file)
+        ranges_str, rest = file.readline().split(']')
 
-    if not values:
-        print("No laser data found")
-        return
+    ranges=[float(r) for r in ranges_str.strip('[ ').split(',')]
+    angle_increment=float(rest.split(',')[1])
 
-    # Only use the first laser scan
-    scan = values[0]
-
-    # All elements except last two are laser ranges
-    ranges = scan[:-2]
-
-    # Second last element is angle_increment
-    angle_increment = scan[-2]
-
-    x_points = []
-    y_points = []
-
-    for i in range(len(ranges)):
-
-        r = ranges[i]
-
-        # Ignore inf and NaN values
+    x_list=[]
+    y_list=[]
+    for i, r in enumerate(ranges):
         if not math.isfinite(r):
             continue
+        x_list.append(r*math.cos(i*angle_increment))
+        y_list.append(r*math.sin(i*angle_increment))
 
-        # Angle of current laser reading
-        angle = i * angle_increment
-
-        # Polar to Cartesian conversion
-        x = r * math.cos(angle)
-        y = r * math.sin(angle)
-
-        x_points.append(x)
-        y_points.append(y)
-
-    plt.figure()
-
-    plt.scatter(
-        x_points,
-        y_points,
-        s=5,
-        label="LiDAR Points"
-    )
-
-    # Robot at origin
-    plt.scatter(
-        0,
-        0,
-        color="red",
-        label="Robot"
-    )
-
+    plt.scatter(x_list, y_list, s=5, label="LiDAR Points")
+    plt.scatter(0, 0, color="red", label="Robot")
     plt.xlabel("X (m)")
     plt.ylabel("Y (m)")
     plt.title("LiDAR Scan (Cartesian Coordinates)")
-
+    plt.legend()
     plt.axis("equal")
     plt.grid()
-    plt.legend()
     plt.show()
+    
+import argparse
 
+if __name__=="__main__":
 
-if __name__ == "__main__":
-
-    parser = argparse.ArgumentParser(
-        description="Plot logged sensor data"
-    )
-
-    parser.add_argument(
-        '--files',
-        nargs='+',
-        required=True,
-        help='List of CSV files to plot'
-    )
-
+    parser = argparse.ArgumentParser(description='Process some files.')
+    parser.add_argument('--files', nargs='+', required=True, help='List of files to process')
+    
     args = parser.parse_args()
+    
+    print("plotting the files", args.files)
 
-    print("Plotting files:", args.files)
-
-    for filename in args.files:
-
-        if "laser" in filename.lower():
+    filenames=args.files
+    for filename in filenames:
+        if "laser" in filename:
             plot_laser(filename)
         else:
             plot_errors(filename)
