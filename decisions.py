@@ -114,7 +114,7 @@ def main(args=None):
 
     # TODO Part 4: instantiate the decision_maker with the proper parameters for moving the robot
     if args.motion.lower() == "point":
-        DM=decision_maker(Twist, "/cmd_vel", odom_qos, goalPoint=[-1.0, 1.0], rate=10, motion_type=POINT_PLANNER)
+        DM=decision_maker(Twist, "/cmd_vel", odom_qos, goalPoint=[-3.0, -1.0], rate=10, motion_type=POINT_PLANNER)
     elif args.motion.lower() == "trajectory":
         DM=decision_maker(Twist, "/cmd_vel", odom_qos, goalPoint=None, rate=10, motion_type=TRAJECTORY_PLANNER)
     else:
