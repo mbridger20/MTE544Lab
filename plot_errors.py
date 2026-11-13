@@ -1,5 +1,6 @@
 import matplotlib.pyplot as plt
 from utilities import FileReader
+import numpy as np
 
 
 
@@ -16,13 +17,26 @@ def plot_errors(filename):
         time_list.append(val[-1] - first_stamp)
 
     
-    
     fig, axes = plt.subplots(2,1, figsize=(14,6))
 
+    axes[0].plot([lin[len(headers) - 3] for lin in values], [lin[len(headers) - 2] for lin in values], label = "kalman")
+    axes[0].plot([lin[0] for lin in values], [lin[1] for lin in values], label = "odom")
+    x,y, th, v = values[0][len(headers)-3], values[0][len(headers)-2], 0.0, 0.0
+    ideal_x, ideal_y = [], []
+    for _ in values:
+        v += 0.01 if v < 1.0 else 0.0
+        x += v * np.cos(th) *0.1
+        y += v * np.sin(th) *0.1
+        th += 1.0 * 0.1 
+        ideal_x.append(x); ideal_y.append(y)
+    axes[0].plot(ideal_x,ideal_y, '--', label="ideal spiral")
+    #axes[0].plot(np.cumsum(v * np.cos(th) * dt), np.cumsum(v * np.sin(th) * dt), "g:", label="Ideal spiral")
+    axes[0].legend()
 
-    axes[0].plot([lin[len(headers) - 3] for lin in values], [lin[len(headers) - 2] for lin in values])
     axes[0].set_title("state space")
     axes[0].grid()
+
+    
 
     
     axes[1].set_title("each individual state")

@@ -3,7 +3,7 @@ from pid import PID_ctrl
 
 import numpy as np
 
-from utilities import euler_from_quaternion, calculate_angular_error, calculate_linear_error
+from utilities import euler_from_quaternion, calculate_angular_error, calculate_linear_error, Q_ref, R_ref
 
 M_PI=3.1415926535
 
@@ -15,8 +15,8 @@ class controller:
     
     def __init__(self, klp=0.2, klv=0.2, kli=0.2, kap=0.2, kav=0.2, kai=0.2):
         
-        self.PID_linear=PID_ctrl(PID, klp, klv, kli, filename_="linear.csv")
-        self.PID_angular=PID_ctrl(PID, kap, kav, kai, filename_="angular.csv")
+        self.PID_linear=PID_ctrl(PID, klp, klv, kli, filename_=f"linear_{Q_ref}_{R_ref}.csv")
+        self.PID_angular=PID_ctrl(PID, kap, kav, kai, filename_=f"angular_{Q_ref}_{R_ref}.csv")
 
     
     def vel_request(self, pose, goal, status):

@@ -4,7 +4,7 @@ from utilities import Logger
 
 from rclpy.time import Time
 
-from utilities import euler_from_quaternion, calculate_angular_error, calculate_linear_error
+from utilities import euler_from_quaternion, calculate_angular_error, calculate_linear_error, Q_ref, R_ref
 from rclpy.node import Node
 from geometry_msgs.msg import Twist
 
@@ -22,16 +22,16 @@ import message_filters
 rawSensors=0
 kalmanFilter=1
 #for actual robot
-#odom_qos=QoSProfile(reliability=2, durability=2, history=1, depth=10)
+odom_qos=QoSProfile(reliability=2, durability=2, history=1, depth=10)
 #for sim
-odom_qos=QoSProfile(reliability=1, durability=2, history=1, depth=10)
+#odom_qos=QoSProfile(reliability=1, durability=2, history=1, depth=10)
 
 class localization(Node):
     
-    def __init__(self, type, dt, loggerName="robotPose.csv", loggerHeaders=["imu_ax", "imu_ay", "kf_ax", "kf_ay","kf_vx","kf_w","kf_x", "kf_y","stamp"]):
+    def __init__(self, type, dt, loggerName="robotPose.csv", loggerHeaders=["odom_x", "odom_y", "imu_ax", "imu_ay", "kf_ax", "kf_ay","kf_vx","kf_w","kf_x", "kf_y","stamp"]):
 
         super().__init__("localizer")
-
+        loggerName = f"robotPose_{Q_ref}_{R_ref}_demo_final_spiral_no_movement.csv"
         self.loc_logger=Logger( loggerName , loggerHeaders)
         self.pose=None
         
@@ -54,9 +54,9 @@ class localization(Node):
         x= np.zeros(6)
 
         #process noise covariance (6x6), starting at 0.5 * identity matrix as explained in the README
-        Q= 0.5 * np.eye(6)
+        Q= Q_ref * np.eye(6)
         #measurement noise covariance (4x4). starting at 0.5 * identity matrix as explained in the README
-        R= 0.5 * np.eye(4)
+        R= R_ref * np.eye(4)
         
         P= np.eye(6)# initial covariance: moderate uncertainty in the initial guess
         
@@ -95,7 +95,7 @@ class localization(Node):
         # TODO Part 4: log your data
         #headers: imu_ax, imu_ay, kf_ay, kf_vx, kf_w, kf_x, kf_y, stamp
         #kf_ax = vdot, kf_ay = v*w 
-        self.loc_logger.log_values([z[2], z[3],
+        self.loc_logger.log_values([odom_msg.pose.pose.position.x, odom_msg.pose.pose.position.y, z[2], z[3],
                                     xhat[5], xhat[4]*xhat[3],
                                     xhat[4], xhat[3],
                                     xhat[0], xhat[1],

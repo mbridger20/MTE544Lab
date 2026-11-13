@@ -2,6 +2,8 @@ from math import atan2, asin, sqrt
 
 M_PI=3.1415926535
 
+Q_ref = 0.5
+R_ref = 0.25
 import numpy as np
 
 class Logger:
