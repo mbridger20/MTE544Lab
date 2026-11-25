@@ -31,6 +31,8 @@ class controller:
         linear_vel = 0.5 if linear_vel > 1.0 else linear_vel
         angular_vel= 0.5 if angular_vel > 1.0 else angular_vel
 
+        if abs(e_ang) > np.pi / 6:
+            linear_vel = 0.0
 
         return linear_vel, angular_vel
     

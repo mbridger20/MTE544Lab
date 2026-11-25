@@ -73,8 +73,8 @@ class localization(Node):
             
             # TODO PART 5 Put the Q and R matrices
             # that you conclude from lab Three
-            Q=...
-            R=...
+            Q=0.5
+            R=0.25
             P=...
                         
             self.kf=kalman_filter(P,Q,R, x)
