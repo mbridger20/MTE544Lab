@@ -5,6 +5,8 @@ import time
 from math import sqrt
 from a_star import search
 
+# we couldnt get the path planning working on the simulation, therefore we wanted to try the path on a premade graph
+
 
 def calculate_path_length(path):
 
@@ -25,26 +27,26 @@ def calculate_path_length(path):
 
 if __name__ == "__main__":
 
-    # Create test maze
+    # test maze
     maze = np.zeros((12, 16))
 
-    # Add obstacle
+    # obstacle
     maze[0:9, 7] = 1
 
-    # Define start and goal
+    # start and goal
     start = (2, 2)
     end = (13, 2)
 
-    # Test Euclidean heuristic
     start_time = time.perf_counter()
 
+    # euclidean heuristic
     euclidean_path = search(
         maze, start, end, heuristic="euclidean"
     )
 
     euclidean_time = time.perf_counter() - start_time
 
-    # Test Manhattan heuristic
+    #Manhattan heuristic
     start_time = time.perf_counter()
 
     manhattan_path = search(
@@ -53,11 +55,11 @@ if __name__ == "__main__":
 
     manhattan_time = time.perf_counter() - start_time
 
-    # Calculate path lengths
+    # Get path lengths
     euclidean_length = calculate_path_length(euclidean_path)
     manhattan_length = calculate_path_length(manhattan_path)
 
-    # Print results
+    #results
     print("\nEUCLIDEAN RESULTS")
     print("Path:", euclidean_path)
     print("Length:", euclidean_length)
@@ -68,9 +70,7 @@ if __name__ == "__main__":
     print("Length:", manhattan_length)
     print("Time:", manhattan_time, "seconds")
 
-    # Check that both paths reach the goal
-    assert euclidean_path, "Euclidean path not found"
-    assert manhattan_path, "Manhattan path not found"
+
 
     assert euclidean_path[0] == start
     assert manhattan_path[0] == start
@@ -78,15 +78,15 @@ if __name__ == "__main__":
     assert euclidean_path[-1] == end
     assert manhattan_path[-1] == end
 
-    # Plot original maze
+    # Plot  maze
     plt.imshow(maze, cmap="gray_r", origin="upper")
 
-    # Plot Euclidean path
+    # Plot Euclidean path on top of aze
     if euclidean_path:
         x, y = zip(*euclidean_path)
         plt.plot(x, y, "b-", label="Euclidean", linewidth=3)
 
-    # Plot Manhattan path
+    # Plot Manhattan path on top of maze
     if manhattan_path:
         x, y = zip(*manhattan_path)
         plt.plot(x, y, "r--", label="Manhattan", linewidth=2)
