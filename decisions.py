@@ -50,7 +50,7 @@ class decision_maker(Node):
         # TODO PART 5 your localization type
 
         # Use raw odometry for localization
-        self.localizer=localization(localization(rawSensors))
+        self.localizer=localization(rawSensors)
 
 
         

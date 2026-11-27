@@ -5,10 +5,11 @@ from a_star import *
 POINT_PLANNER=0; TRAJECTORY_PLANNER=1
 
 class planner:
-    def __init__(self, type_, mapName="room"):
+    def __init__(self, type_, mapName="room", heuristic="euclidean"):
 
-        self.type=type_
-        self.mapName=mapName
+        self.type = type_
+        self.mapName = mapName
+        self.heuristic = heuristic
 
     
     def plan(self, startPose, endPose):
@@ -37,6 +38,9 @@ class planner:
 
         # Generate the cost map from the occupancy grid
         self.costMap = self.m_utilites.make_likelihood_field()
+
+            # Treat unknown and occupied cells as non-traversable
+        self.costMap[self.m_utilites.image_array < 240] = 1.0
 
 
     def trajectory_planner(self, startPoseCart, endPoseCart):

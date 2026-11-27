@@ -16,7 +16,7 @@ if __name__ == "__main__":
 
     map_ = mapManipulator()
 
-    node = Node("mapPublisher")
+    node = Node("mapPublisher", laser_sig=0.30)
 
     Publisher = node.create_publisher(OccupancyGrid, "/customMap", 10)
 
