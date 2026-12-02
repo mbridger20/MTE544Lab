@@ -14,9 +14,8 @@ if __name__ == "__main__":
 
     rclpy.init()
 
-    map_ = mapManipulator()
-
-    node = Node("mapPublisher", laser_sig=0.30)
+    map_ = mapManipulator(laser_sig=0.20)
+    node = Node("mapPublisher")
 
     Publisher = node.create_publisher(OccupancyGrid, "/customMap", 10)
 
