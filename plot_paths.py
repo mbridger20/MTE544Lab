@@ -1,74 +1,67 @@
-"""Plot the planned A* paths over the map, one figure per goal.
-
-Run from the folder that has room.pgm, room.yaml and the path_*.csv files:
-    python3 plot_paths.py            # uses room
-    python3 plot_paths.py --map sim_house
-If actual_<heuristic>_<gx>_<gy>.csv files (the robot's real path from
-decisions.py) are present, they are drawn as dashed lines on top of the plan.
-Needs only matplotlib and numpy (no ROS).
-"""
-import argparse, csv, glob, re, os
+# Plots for the lab 4 report
+# run from the lab folder: python3 plot_paths.py
+# makes images/paths_goals.png
+ 
+import os
 import numpy as np
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-
-COLORS = {"manhattan": "tab:red", "euclidean": "tab:blue"}
-
-
-def read_yaml(path):
-    txt = open(path).read()
-    res = float(re.search(r"resolution:\s*([-\d.eE]+)", txt).group(1))
-    ox, oy = [float(v) for v in re.search(r"origin:\s*\[([^\]]+)\]", txt).group(1).split(",")[:2]]
-    return res, ox, oy
-
-
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--map", default="room")
-    a = ap.parse_args()
-
-    img = plt.imread(a.map + ".pgm")
-    res, ox, oy = read_yaml(a.map + ".yaml")
-    h, w = img.shape[:2]
-    extent = [ox, ox + w * res, oy, oy + h * res]
-
-    goals = {}
-    for f in sorted(glob.glob("path_*_*_*.csv")):
-        _, heur, gx, gy = os.path.splitext(f)[0].split("_")
-        goals.setdefault((gx, gy), {})[heur] = f
-
-    if not goals:
-        print("no path_<heuristic>_<gx>_<gy>.csv files found here")
-        return
-
-    for n, ((gx, gy), runs) in enumerate(goals.items(), 1):
-        fig, ax = plt.subplots(figsize=(7, 7))
-        ax.imshow(img, cmap="gray", extent=extent, origin="upper")
-        for heur, f in runs.items():
-            pts = np.loadtxt(f, delimiter=",", skiprows=1, ndmin=2)
-            ax.plot(pts[:, 0], pts[:, 1], "-", lw=2, color=COLORS.get(heur), label=f"{heur} planned ({len(pts)} points)")
-            act = f"actual_{heur}_{gx}_{gy}.csv"
-            if os.path.exists(act):
-                a = np.loadtxt(act, delimiter=",", skiprows=1, ndmin=2)
-                ax.plot(a[:, 0], a[:, 1], "--", lw=1.5, color=COLORS.get(heur), alpha=0.8, label=f"{heur} actual (robot)")
-                # distance from each actual point to the closest planned point
-                d = np.sqrt(((a[:, None, :2] - pts[None, :, :2]) ** 2).sum(axis=2)).min(axis=1)
-                print(f"goal ({gx},{gy}) {heur}: mean deviation {d.mean():.3f} m, max {d.max():.3f} m")
-        first = np.loadtxt(next(iter(runs.values())), delimiter=",", skiprows=1, ndmin=2)
-        ax.plot(first[0, 0], first[0, 1], "go", ms=10, label="start")
-        ax.plot(first[-1, 0], first[-1, 1], "r*", ms=15, label="goal")
-        ax.set_title(f"A* path to goal ({gx}, {gy}) m")
-        ax.set_xlabel("x [m]")
-        ax.set_ylabel("y [m]")
-        ax.grid(True)
-        ax.legend()
-        out = f"goal{n}_paths.png"
-        fig.savefig(out, dpi=200, bbox_inches="tight")
-        print("saved", out)
-
-    if os.path.exists("astar_stats.csv"):
-        print("\nastar_stats.csv:")
-        print(open("astar_stats.csv").read())
-
-
-if __name__ == "__main__":
-    main()
+ 
+MAP = "sim_house"
+RES = 0.05          # from sim_house.yaml
+ORIGIN = (-7.31, -3.4)
+XLIM = (-5.4, 2.0)
+YLIM = (-1.4, 4.3)
+GOALS = [("A", "-1.8", "0.5"), ("B", "-3.4", "3.6")]
+ 
+plt.rcParams.update({"font.size": 8, "axes.titlesize": 9, "legend.fontsize": 6.5})
+os.makedirs("images", exist_ok=True)
+ 
+img = plt.imread(MAP + ".pgm").astype(float)
+if img.max() <= 1:
+    img = img * 255
+H, W = img.shape
+ox, oy = ORIGIN
+extent = [ox, ox + W * RES, oy, oy + H * RES]
+ 
+ 
+def load(name):
+    return np.loadtxt(name, delimiter=",", skiprows=1)
+ 
+ 
+# planned vs actual paths
+fig, axs = plt.subplots(1, 2, figsize=(7.2, 3.05))
+colors = {"manhattan": ("tab:red", "darkred"), "euclidean": ("tab:blue", "navy")}
+ 
+for ax, (label, gx, gy) in zip(axs, GOALS):
+    ax.imshow(img, cmap="gray", extent=extent, origin="upper", vmin=0, vmax=255)
+ 
+    for h in ["manhattan", "euclidean"]:
+        plan = load(f"path_{h}_{gx}_{gy}.csv")
+        actual = load(f"actual_{h}_{gx}_{gy}.csv")
+        ax.plot(plan[:, 0], plan[:, 1], lw=3.2, alpha=0.45, color=colors[h][0], label=h.capitalize() + " planned")
+        ax.plot(actual[:, 0], actual[:, 1], "--", lw=1.1, color=colors[h][1], label=h.capitalize() + " actual")
+ 
+        # numbers for the table
+        dist = np.sqrt(((actual[:, None, :] - plan[None, :, :]) ** 2).sum(axis=2)).min(axis=1)
+        length = np.sum(np.linalg.norm(np.diff(actual, axis=0), axis=1))
+        final_err = np.linalg.norm(actual[-1] - plan[-1])
+        print(f"goal {label} {h}: length {length:.2f} m, time {len(actual) / 10:.1f} s, "
+              f"mean dev {dist.mean():.3f} m, max dev {dist.max():.3f} m, final err {final_err:.3f} m")
+ 
+    start = plan[0]
+    ax.plot(start[0], start[1], "o", color="limegreen", mec="k", ms=7, label=f"Start ({start[0]:.1f}, {start[1]:.1f})", zorder=5)
+    ax.plot(float(gx), float(gy), "*", color="gold", mec="k", ms=12, label=f"Goal {label} ({gx}, {gy})", zorder=5)
+    ax.set_xlim(XLIM)
+    ax.set_ylim(YLIM)
+    ax.set_aspect("equal")
+    ax.set_title(f"Goal {label}: planned vs. executed paths")
+    ax.set_xlabel("x [m]")
+    ax.set_ylabel("y [m]")
+    ax.grid(True, alpha=0.5)
+    ax.legend(loc="upper right", framealpha=0.9)
+ 
+fig.tight_layout()
+fig.savefig("images/paths_goals.png", dpi=250, bbox_inches="tight")
+ 
